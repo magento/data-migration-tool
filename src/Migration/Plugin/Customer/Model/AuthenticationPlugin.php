@@ -65,6 +65,9 @@ class AuthenticationPlugin
     /**
      * Replace customer password hash in case it is Bcrypt or sha-512 algorithms
      *
+     * Customers without a password hash (for example accounts created without a password) are left to
+     * Authentication::authenticate(), which rejects the login with the usual invalid login message.
+     *
      * @param Authentication $subject
      * @param int $customerId
      * @param string $password
@@ -77,6 +80,9 @@ class AuthenticationPlugin
     ) {
         $customer = $this->customerRegistry->retrieve($customerId);
         $hash = $this->passwordHashResolver->resolve($customer);
+        if (!is_string($hash) || $hash === '') {
+            return;
+        }
         if ($this->passwordVerifier->verify($password, $hash)) {
             $this->customerRegistry->remove($customerId);
             $hash = $this->encryptor->getHash($password, true);
